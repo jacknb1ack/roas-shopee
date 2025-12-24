@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Harga Shopee Smart ROAS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Konfigurasi Tailwind untuk warna Shopee
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        shopee: '#ee4d2d',
+                        shopee_dark: '#d03e1f',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
+        <div class="bg-shopee p-6 text-white text-center">
+            <h1 class="text-2xl font-bold">Kalkulator Harga & ROAS Shopee</h1>
+            <p class="text-sm opacity-90 mt-1">Simulasi Margin, Biaya Admin, dan Iklan</p>
+        </div>
+
+        <div class="flex flex-col md:flex-row">
+            <div class="w-full md:w-1/2 p-6 md:p-8 border-b md:border-b-0 md:border-r border-gray-200">
+                <h2 class="text-lg font-bold mb-4 text-gray-700">🛒 Masukkan Data</h2>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Total Modal (HPP + Packing)</label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-2 text-gray-500">Rp</span>
+                            <input type="number" id="modal" value="112000" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-shopee focus:border-shopee outline-none transition" oninput="hitung()">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Biaya Admin + Layanan Shopee (%)</label>
+                        <div class="relative">
+                            <input type="number" id="admin_fee" value="19" step="0.1" class="w-full pl-3 pr-8 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-shopee focus:border-shopee outline-none transition" oninput="hitung()">
+                            <span class="absolute right-3 top-2 text-gray-500">%</span>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-1">*Sesuai screenshot (Admin+Layanan+Trx)</p>
+                    </div>
+
+                    <hr class="border-dashed border-gray-300 my-2">
+
+                    <div class="bg-orange-50 p-4 rounded-lg border border-orange-100">
+                        <label class="block text-sm font-bold text-orange-800 mb-1">🎯 Target ROAS Iklan</label>
+                        <div class="flex items-center gap-3">
+                            <input type="number" id="roas" value="10" step="0.5" class="w-20 px-3 py-2 border border-orange-300 rounded-lg text-center font-bold text-orange-600 outline-none" oninput="hitung()">
+                            <div class="text-xs text-orange-700">
+                                Artinya budget iklan = <span id="ad_percent_display" class="font-bold">10%</span> dari omzet.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Target Profit Bersih (%)</label>
+                        <div class="relative">
+                            <input type="number" id="target_profit" value="20" class="w-full pl-3 pr-8 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-shopee focus:border-shopee outline-none transition" oninput="hitung()">
+                            <span class="absolute right-3 top-2 text-gray-500">%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full md:w-1/2 p-6 md:p-8 bg-gray-50 flex flex-col justify-center">
+                <div id="error_msg" class="hidden bg-red-100 text-red-700 p-4 rounded-lg text-sm mb-4 border border-red-200">
+                    ⚠️ Biaya terlalu besar! Tidak mungkin profit dengan settingan ini. Kurangi biaya atau naikkan ROAS.
+                </div>
+
+                <div id="result_card" class="text-center">
+                    <p class="text-sm text-gray-500 mb-1 uppercase tracking-wide">Rekomendasi Harga Jual</p>
+                    <div class="text-4xl font-black text-gray-800 mb-2" id="final_price">Rp 0</div>
+                    <div class="inline-block bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold mb-6">
+                        Profit Bersih: <span id="final_profit">Rp 0</span>
+                    </div>
+
+                    <div class="text-left bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                        <h3 class="text-sm font-bold text-gray-700 mb-3 border-b pb-2">Rincian Per Pcs:</h3>
+                        
+                        <div class="flex justify-between items-center mb-2 text-sm">
+                            <span class="text-gray-500">📦 Modal Barang</span>
+                            <span class="font-medium" id="detail_modal">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between items-center mb-2 text-sm">
+                            <span class="text-gray-500">🛍️ Potongan Shopee</span>
+                            <span class="font-medium text-red-500" id="detail_shopee">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between items-center mb-2 text-sm">
+                            <span class="text-gray-500">📢 Biaya Iklan (Ads)</span>
+                            <span class="font-medium text-orange-500" id="detail_ads">Rp 0</span>
+                        </div>
+                        <div class="mt-2 pt-2 border-t border-gray-100 flex justify-between items-center">
+                            <span class="text-gray-800 font-bold">💰 Profit Bersih</span>
+                            <span class="text-green-600 font-bold text-lg" id="detail_net">Rp 0</span>
+                        </div>
+                    </div>
+                    
+                    <p class="text-xs text-gray-400 mt-4 italic">
+                        "Dengan harga ini, jika ROAS iklan tercapai <span id="roas_target_text">10</span>, maka margin aman."
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function formatRupiah(angka) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(angka);
+        }
+
+        function hitung() {
+            // Ambil Nilai
+            let modal = parseFloat(document.getElementById('modal').value) || 0;
+            let adminPct = parseFloat(document.getElementById('admin_fee').value) || 0;
+            let roas = parseFloat(document.getElementById('roas').value) || 0;
+            let profitPct = parseFloat(document.getElementById('target_profit').value) || 0;
+
+            // Hitung % Iklan dari ROAS (1/ROAS)
+            let adPct = 0;
+            if (roas > 0) {
+                adPct = (1 / roas) * 100;
+            }
+            
+            // Update Text Display
+            document.getElementById('ad_percent_display').innerText = adPct.toFixed(1) + "%";
+            document.getElementById('roas_target_text').innerText = roas;
+
+            // Total Beban (%)
+            let totalBebanPct = adminPct + adPct + profitPct;
+
+            // Cek Error (Jika beban >= 100%, harga jadi infinity/minus)
+            if (totalBebanPct >= 100) {
+                document.getElementById('error_msg').classList.remove('hidden');
+                document.getElementById('result_card').classList.add('opacity-50');
+                return;
+            } else {
+                document.getElementById('error_msg').classList.add('hidden');
+                document.getElementById('result_card').classList.remove('opacity-50');
+            }
+
+            // Rumus: Harga Jual = Modal / (1 - Total Beban%)
+            let pembagi = 1 - (totalBebanPct / 100);
+            let hargaJual = modal / pembagi;
+
+            // Pembulatan ke 100 perak terdekat biar rapi
+            hargaJual = Math.ceil(hargaJual / 100) * 100;
+
+            // Hitung Rincian Nominal
+            let nominalAdmin = hargaJual * (adminPct / 100);
+            let nominalAds = hargaJual * (adPct / 100);
+            let nominalProfit = hargaJual * (profitPct / 100);
+
+            // Render ke HTML
+            document.getElementById('final_price').innerText = formatRupiah(hargaJual);
+            document.getElementById('final_profit').innerText = formatRupiah(nominalProfit);
+            
+            document.getElementById('detail_modal').innerText = formatRupiah(modal);
+            document.getElementById('detail_shopee').innerText = "- " + formatRupiah(nominalAdmin);
+            document.getElementById('detail_ads').innerText = "- " + formatRupiah(nominalAds);
+            document.getElementById('detail_net').innerText = "+ " + formatRupiah(nominalProfit);
+        }
+
+        // Jalankan saat load
+        hitung();
+    </script>
+</body>
+</html>
